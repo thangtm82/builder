@@ -144,7 +144,7 @@ const CREDITS_TEXT = "Your account doesn't have enough credits to complete this 
 {
     // The live card is tagged by the same test a reload uses, on the very entry
     // that is saved, so the two can't disagree.
-    const at = APP.indexOf('const friendlyError = friendlyErrorMessage(errorText);');
+    const at = APP.indexOf('const friendlyError = turnAI ');
     const body = APP.slice(at, APP.indexOf('turnSaveContext.chatHistory.push(errorEntry);', at) + 60);
     check('the live card is tagged with isCreditErrorEntry on the saved entry',
         at > 0 && /if \(isCreditErrorEntry\(errorEntry\)\) \$card\.addClass\('credit-error'\);/.test(body), body.slice(0, 400));

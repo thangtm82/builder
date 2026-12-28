@@ -124,7 +124,7 @@ await check('a stopped turn starts no clear', async () => {
 await check('each turn drops a clear left from before it', async () => {
     const send = appSource.slice(appSource.indexOf('async function sendChatMessage('));
     const drop = send.indexOf('window.dropEarlyPreviewClear?.();');
-    assert.ok(drop > 0 && drop < send.indexOf('const stream = await abortableAwait(puter.ai.chat('),
+    assert.ok(drop > 0 && drop < send.indexOf('const stream = await abortableAwait((turnAI ?'),
         'dropped before the first request');
 });
 

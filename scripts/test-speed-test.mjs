@@ -96,7 +96,7 @@ check('without experiments.js a build keeps the usual speed', turnSpeed && speed
 // (js/fast-mode.js, see test-fast-mode.mjs), so the experiment's wins.
 check('the first request of every attempt asks for it',
     /buildChatOptions\(turnModel, \{ tools: turnTools, signal: abortController\.signal, serviceSpeed: turnServiceSpeed \|\| window\.FastMode\?\.requestSpeed\(turnModel, turnStats\) \}\)/.test(APP));
-check('the turn context carries it to the later rounds', /model: turnModel, serviceSpeed: turnServiceSpeed,/.test(APP));
+check('the turn context carries it to the later rounds', /model: turnModel, customAI: turnAI, serviceSpeed: turnServiceSpeed,/.test(APP));
 check('every later round asks for it',
     /buildChatOptions\(c\.model, \{ tools: c\.tools \|\| window\.builtinTools\(\), signal: c\.abortController\.signal, serviceSpeed: c\.serviceSpeed \|\| window\.FastMode\?\.requestSpeed\(c\.model, c\.turnStats\) \}\)/.test(TOOLS));
 

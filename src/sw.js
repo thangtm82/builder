@@ -130,6 +130,8 @@ self.addEventListener('fetch', function (event) {
   // Never intercept the worker script itself — let the browser's update flow own
   // it so a new deploy is always picked up.
   if (url.pathname === '/sw.js') return;
+  // Provider settings and requests must never be served from the offline cache.
+  if (url.pathname.startsWith('/__custom-ai/')) return;
 
   // Navigations: network-first, then this document from cache, then the cached
   // shell, then the offline page.

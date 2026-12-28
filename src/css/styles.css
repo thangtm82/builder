@@ -10185,3 +10185,20 @@ html[data-theme="dark"] .vr-time { color: var(--text-muted); }
     .voice-input-button { width: 34px; height: 34px; }
     .vr-btn { width: 44px; height: 44px; }
 }
+
+/* Local Custom AI provider settings. */
+.custom-ai-provider-btn { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; border: 1px solid currentColor; border-radius: 8px; padding: 5px 8px; background: transparent; color: inherit; cursor: pointer; }
+.custom-ai-dialog { max-width: min(460px, 92vw); width: 100%; max-height: 90vh; overflow: auto; border: 1px solid #7778; border-radius: 16px; padding: 24px; background: Canvas; color: CanvasText; box-shadow: 0 16px 60px #0005; }
+.custom-ai-dialog::backdrop { background: #0008; }
+.custom-ai-form { display: grid; gap: 12px; }
+.custom-ai-form h2 { font-size: 20px; margin: 0; }
+.custom-ai-form fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 12px; min-width: 0; }
+.custom-ai-form fieldset[hidden] { display: none; }
+.custom-ai-form label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; }
+.custom-ai-form input:not([type=checkbox]), .custom-ai-form select { width: 100%; box-sizing: border-box; background: Field; color: FieldText; border: 1px solid #8888; border-radius: 8px; padding: 9px; font: inherit; }
+.custom-ai-form .custom-ai-check { display: flex; align-items: center; font-weight: normal; }
+.custom-ai-form p { font-size: 12px; line-height: 1.5; margin: 0; }
+.custom-ai-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.custom-ai-actions button { color: CanvasText; background: Canvas; border: 1px solid #7778; border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+.custom-ai-actions button[data-action=save] { background: #2563eb; color: #fff; border-color: #2563eb; }
+.custom-ai-actions button:disabled { opacity: .5; cursor: wait; }

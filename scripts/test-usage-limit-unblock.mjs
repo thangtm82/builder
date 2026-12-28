@@ -683,7 +683,7 @@ async function paidHarness({ before, after, ageMs = 5 * 60 * 1000, cached, other
     check('the turn stats start with room for cost, size and compactions',
         /const turnStats = \{ calls: 0, previewChecks: 0, cents: 0, lastInput: 0, compactions: 0 \};/.test(send));
     check('error branch counts only Low Balance refusals',
-        /if \(isLowBalanceRefusal\(error\)\) \{\s*trackLimitHit\(/.test(send));
+        /if \(!turnAI && isLowBalanceRefusal\(error\)\) \{\s*trackLimitHit\(/.test(send));
     check('a stream cut short for credits records the hit instead of an unblock',
         /'Build Completed',[\s\S]{0,1100}if \(context && context\.usageLimited\) \{\s*trackLimitHit\([^\n]*kind: 'credits'[^\n]*\n\s*recordUsageLimitHit\('credits', turnTemplate\.template, turnStats\.fastMode\);\s*\} else \{\s*reportUnblockAfterLimit\(\);/.test(send));
     check('the limit hit also saves the plan', /function recordUsageLimitHit\(kind, template, fastMode = false\) \{[\s\S]{0,400}recordPlanAtLimit\(kind, template, fastMode\);/.test(APP));

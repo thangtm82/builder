@@ -52,6 +52,14 @@ window.ModelCore = (function () {
         },
     };
 
+    // Internal portable history shape for external providers. Not part of
+    // the Puter subscription model picker, and never sent as an upstream ID.
+    const CUSTOM_MODEL = '__custom_ai__';
+    Object.defineProperty(MODELS, CUSTOM_MODEL, { value: {
+        label: 'Custom API', short: 'Custom', family: 'custom', route: 'custom',
+        toolResultMedia: false, pdf: false, gif: false,
+    } });
+
     function get(id) {
         return typeof id === 'string' && Object.prototype.hasOwnProperty.call(MODELS, id) ? MODELS[id] : null;
     }
@@ -327,8 +335,13 @@ window.ModelCore = (function () {
         const targetId = idOrDefault(modelId);
         const target = MODELS[targetId];
 
+        if (targetId !== CUSTOM_MODEL) messages = messages.filter(m =>
+            !(m?.role === 'assistant' && asBlocks(m.content).every(b => b?.type === 'custom_reasoning') && asBlocks(m.content).length));
         for (const m of messages) {
             if (!m || typeof m !== 'object') continue;
+            if (targetId !== CUSTOM_MODEL && Array.isArray(m.content)) {
+                m.content = m.content.filter(b => b?.type !== 'custom_reasoning');
+            }
             // Which model wrote this message (tools.js stamps tool_use messages).
             // Bookkeeping only, never sent.
             const producer = m.model;
@@ -417,7 +430,7 @@ window.ModelCore = (function () {
     }
 
     return {
-        DEFAULT_MODEL, MODELS, get, ids, isClaude, supportsPdf, supportsGif, supportsFast, noteFor,
+        DEFAULT_MODEL, CUSTOM_MODEL, MODELS, get, ids, isClaude, supportsPdf, supportsGif, supportsFast, noteFor,
         pickerAccess, projectModel, resolveTurnModel, buildChatOptions, turnTools, shapeHistory, fromLastCompaction,
         portableSchema, unavailableTools, unavailableToolsNote,
     };
