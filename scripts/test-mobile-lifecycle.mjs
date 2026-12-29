@@ -351,7 +351,7 @@ const SEND = endRel > 0 ? APP.slice(sendA, sendA + 50 + endRel) : APP.slice(send
 check('sendChatMessage slice is bounded and non-trivial', SEND.length > 500 && SEND.length < APP.length);
 
 check('attempt liveness is bracketed for the watchdog (_turnAwaitingStream true→false)',
-    /_turnAwaitingStream = true;[\s\S]*?await abortableAwait\(puter\.ai\.chat/.test(SEND)
+    /_turnAwaitingStream = true;[\s\S]*?await abortableAwait\(\(turnAI \?/.test(SEND)
     && /catch \(streamError\) \{\s*\n\s*if \(abortController === attemptController\) _turnAwaitingStream = false;/.test(SEND));
 check('a stale turn\'s late unwind cannot clear the live turn\'s liveness flag',
     SEND.includes('const attemptController = abortController;')
@@ -398,8 +398,8 @@ check('each agentic round handoff stamps liveness (stale-guarded)',
 // abort of a dead socket would unhang NOTHING and the recovery never runs.
 check('handleMessageStream iterates via the abort-aware wrapper',
     HMS.includes('for await (const completion of abortableStream(stream, context.abortController && context.abortController.signal))'));
-check('first-round open is abort-aware (app.js)', SEND.includes('await abortableAwait(puter.ai.chat('));
-check('round-handoff open is abort-aware (tools.js)', TOOLS.includes('await abortableAwait(puter.ai.chat('));
+check('first-round open is abort-aware (app.js)', SEND.includes('await abortableAwait((turnAI ?'));
+check('round-handoff open is abort-aware (tools.js)', TOOLS.includes('await abortableAwait((c.customAI ?'));
 
 // Functional: evaluate the REAL wrappers sliced out of handleMessageStream.js.
 const abA = HMS.indexOf('// ===== abortable-stream (start) =====');

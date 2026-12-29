@@ -5718,6 +5718,8 @@ async function sendChatMessage(userInput = null, skipAddToHistory = false, opts 
     const chosenModel = window.ModelPicker
         ? window.ModelPicker.claimForTurn(turnSaveContext.chatHistory)
         : window.ModelCore.DEFAULT_MODEL;
+    const turnAI = window.CustomAI?.capture() || null;
+    turnSaveContext.customAI = turnAI;
     let turnModel = window.ModelCore.resolveTurnModel({ fallback: MODEL });
     // True once this turn has been abandoned while still setting up: the user
     // clicked Stop (activeTurnInterrupted — the only flag Stop can set before
@@ -6125,7 +6127,8 @@ async function sendChatMessage(userInput = null, skipAddToHistory = false, opts 
         // redone. `context` is declared out here so the catch below can clean up a
         // partial bubble. See the MAX_TURN_RETRIES / isTransientTurnError block.
         // A plan that ended since the page loaded must not keep a paid model.
-        if (window.ModelPicker) turnModel = await window.ModelPicker.allowedForTurn(chosenModel);
+        if (turnAI) turnModel = window.ModelCore.CUSTOM_MODEL;
+        else if (window.ModelPicker) turnModel = await window.ModelPicker.allowedForTurn(chosenModel);
         turnServiceSpeed = isFirstBuildTurn && window.ModelCore.supportsFast(turnModel) && window.experiment?.('speed') === 'fast' ? 'fast' : undefined;
         window.FastMode?.turnStarted?.({ model: turnModel, fast: !!turnServiceSpeed });
         // A project's first build offers a notification for when it's done
@@ -6157,7 +6160,7 @@ async function sendChatMessage(userInput = null, skipAddToHistory = false, opts 
                 // The SDK ignores the signal option, so the open is raced
                 // against the signal locally (abortableAwait) — otherwise an
                 // abort couldn't unstick a connection that dies mid-open.
-                const stream = await abortableAwait(puter.ai.chat(
+                const stream = await abortableAwait((turnAI ? (history, options) => window.CustomAI.chat(history, options, turnAI) : puter.ai.chat.bind(puter.ai))(
                     prepareHistoryForAI(turnSaveContext.chatHistory, turnModel, { unavailableTools: turnUnavailableTools }),
                     window.ModelCore.buildChatOptions(turnModel, { tools: turnTools, signal: abortController.signal, serviceSpeed: turnServiceSpeed || window.FastMode?.requestSpeed(turnModel, turnStats) })
                 ), abortController.signal);
@@ -6172,7 +6175,7 @@ async function sendChatMessage(userInput = null, skipAddToHistory = false, opts 
                 // (handleToolCalls) keep the chat flagged in-progress until the
                 // end-of-turn save clears it — this is what makes a refresh during a
                 // long multi-round build resumable.
-                context = {abortController, tools: turnTools, model: turnModel, serviceSpeed: turnServiceSpeed, unavailableTools: turnUnavailableTools, chatHistory: turnSaveContext.chatHistory, currentMessage: null, currentMessageContent: '', currentChatId: turnChatId, appDir: turnAppDir, interrupted: true, turnStats};
+                context = {abortController, tools: turnTools, model: turnModel, customAI: turnAI, serviceSpeed: turnServiceSpeed, unavailableTools: turnUnavailableTools, chatHistory: turnSaveContext.chatHistory, currentMessage: null, currentMessageContent: '', currentChatId: turnChatId, appDir: turnAppDir, interrupted: true, turnStats};
                 await handleMessageStream(stream, context);
                 if (abortController === attemptController) _turnAwaitingStream = false;
                 break; // stream drained (completed, or aborted/switched — handled below)
@@ -6342,7 +6345,7 @@ async function sendChatMessage(userInput = null, skipAddToHistory = false, opts 
         // Its error card and history entry would land in the newer turn's chat.
         if (!shouldStop && !activeTurnInterrupted && turnChatId === currentChatId && turnSeq === _turnSeq) {
             turnErrored = true;
-            if(error.error?.delegate === "usage-limited-chat"){
+            if(!turnAI && error.error?.delegate === "usage-limited-chat"){
                 trackLimitHit({ first_build: isFirstBuildTurn, model: turnModel, kind: 'tier', ...usageLimitHitProps(turnSaveContext.chatHistory, savedChats, turnChatId, window.currentPublishedUrl) });
                 recordUsageLimitHit('tier', turnTemplate.template, turnStats.fastMode);
                 // An account with a plan can buy credit instead of changing it.
@@ -6362,12 +6365,12 @@ async function sendChatMessage(userInput = null, skipAddToHistory = false, opts 
                 // Out of credits arrives as Puter's 402 insufficient_funds, before
                 // the stream or as a stream error line. Counted only when puter.js
                 // would show its Low Balance prompt for it.
-                if (isLowBalanceRefusal(error)) {
+                if (!turnAI && isLowBalanceRefusal(error)) {
                     trackLimitHit({ first_build: isFirstBuildTurn, model: turnModel, kind: 'credits', ...usageLimitHitProps(turnSaveContext.chatHistory, savedChats, turnChatId, window.currentPublishedUrl) });
                     recordUsageLimitHit('credits', turnTemplate.template, turnStats.fastMode);
                 }
-                const friendlyError = friendlyErrorMessage(errorText);
-                const lowBalance = isLowBalanceRefusal(error);
+                const friendlyError = turnAI && (error.customAI || String(errorText).includes('Custom API')) ? errorText : friendlyErrorMessage(errorText);
+                const lowBalance = !turnAI && isLowBalanceRefusal(error);
                 const errorEntry = { role: "assistant", content: friendlyError, isError: true, ...(lowBalance && { creditError: true }) };
                 const $card = appendErrorMessage(friendlyError);
                 window.announce?.('Error: ' + friendlyError, { assertive: true });
@@ -6484,6 +6487,7 @@ async function sendChatMessage(userInput = null, skipAddToHistory = false, opts 
             const turnRequest = [messageText, ...sendAttachments.filter(a => a.pastedText != null).map(a => a.pastedText)]
                 .filter(t => t && t.trim()).join('\n\n');
             const aiContext = isResume ? null : {
+                customAI: turnAI,
                 userMessage: turnRequest,
                 assistantSummary: lastAssistantSummary(turnSaveContext.chatHistory),
             };
@@ -6988,6 +6992,7 @@ $(window).on('resize', () => {
 });
 
 async function generateContinueSuggestions(turnSaveContext) {
+    const auxAI = turnSaveContext && Object.hasOwn(turnSaveContext, 'customAI') ? turnSaveContext.customAI : window.CustomAI?.capture();
     if (!turnSaveContext) return;
     // Remember the context so the trailing "regenerate" chip can re-run against
     // the same conversation/app state on demand.
@@ -7015,7 +7020,7 @@ async function generateContinueSuggestions(turnSaveContext) {
             ? `\n\nYou have ALREADY suggested the ideas below. Do NOT repeat any of them or propose a minor variation — every new suggestion must be clearly different:\n${_recentSuggestionLabels.map(l => `- ${l}`).join('\n')}`
             : '';
 
-        const response = await puter.ai.chat(
+        const response = await (auxAI ? (history, options) => window.CustomAI.chat(history, options, auxAI) : puter.ai.chat.bind(puter.ai))(
             [
                 { role: 'system', content: SUGGESTION_SYSTEM_PROMPT },
                 { role: 'user', content: `Conversation so far:\n\n${transcript}${appSection}${avoidSection}\n\nSuggest 5 next steps.` },
@@ -7088,6 +7093,7 @@ function sanitizeProjectName(text) {
 // it's keyed by chatId (so switching projects mid-generation still names the right
 // one), guarded to run once per project, and never throws into the caller.
 async function maybeAutoNameProject(context) {
+    const auxAI = context && Object.hasOwn(context, 'customAI') ? context.customAI : window.CustomAI?.capture();
     if (!context || !window.puter || !puter.ai) return;
     const chatId = context.currentChatId;
     if (!chatId) return;
@@ -7103,7 +7109,7 @@ async function maybeAutoNameProject(context) {
         const appState = await readAppStateSnapshot(context.appDir);
         if (!transcript && !appState) return; // nothing to name from
         const appSection = appState ? `\n\nThe app's current HTML:\n\n${appState}` : '';
-        const response = await puter.ai.chat(
+        const response = await (auxAI ? (history, options) => window.CustomAI.chat(history, options, auxAI) : puter.ai.chat.bind(puter.ai))(
             [
                 { role: 'system', content: PROJECT_NAME_SYSTEM_PROMPT },
                 { role: 'user', content: `Conversation so far:\n\n${transcript || '(no conversation text)'}${appSection}\n\nName this project.` },
@@ -7186,6 +7192,7 @@ Reply with ONLY the label — nothing else.`;
 // failure (the caller keeps its fallback label). Safe to fire-and-forget.
 // context = { userMessage, assistantSummary }.
 async function generateVersionLabel(context) {
+    const auxAI = context && Object.hasOwn(context, 'customAI') ? context.customAI : window.CustomAI?.capture();
     if (!context || !window.puter || !puter.ai) return '';
     const userMessage = (context.userMessage || '').trim();
     const assistantSummary = (context.assistantSummary || '').trim();
@@ -7194,7 +7201,7 @@ async function generateVersionLabel(context) {
         const parts = [];
         if (userMessage) parts.push(`The user asked:\n\n${userMessage.slice(0, 2000)}`);
         if (assistantSummary) parts.push(`What was done:\n\n${assistantSummary.slice(0, 2000)}`);
-        const response = await puter.ai.chat(
+        const response = await (auxAI ? (history, options) => window.CustomAI.chat(history, options, auxAI) : puter.ai.chat.bind(puter.ai))(
             [
                 { role: 'system', content: VERSION_LABEL_SYSTEM_PROMPT },
                 { role: 'user', content: `${parts.join('\n\n')}\n\nLabel this change.` },

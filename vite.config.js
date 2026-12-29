@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { customAIProxyPlugin } from './scripts/custom-ai-proxy.mjs';
 import { transform } from 'esbuild';
 import sharp from 'sharp';
 import crypto from 'node:crypto';
@@ -70,6 +71,8 @@ const SCRIPTS = [
   'js/editor-core.js',
   // Pure: the build-model registry and the per-model request shaping.
   'js/model-core.js',
+  'js/custom-ai-core.js',
+  'js/custom-ai.js',
   // Pure half of GitHub sync (what stays out, page normalization, git hashes,
   // the file-by-file plan, commit text, the key scanner).
   'js/github-core.js',
@@ -997,7 +1000,7 @@ ${lines.map((line, i) =>
 export default defineConfig({
   root: 'src',
   publicDir: false,
-  plugins: [classicBundle(), featuredFeedPlugin(), templatesPlugin(), pwaPlugin(), seoPagesPlugin()],
+  plugins: [customAIProxyPlugin(), classicBundle(), featuredFeedPlugin(), templatesPlugin(), pwaPlugin(), seoPagesPlugin()],
   server: {
     port: 8080,
     open: true,

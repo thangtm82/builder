@@ -490,6 +490,16 @@ async function handleMessageStream(stream, context) {
                 }
                 continue;
             }
+            if (completion.type === 'custom_reasoning') {
+                // Responses API stateless reasoning replay; encrypted item only,
+                // not rendered to the user or sent to other providers.
+                if (context.customAI && completion.item?.encrypted_content) {
+                    context.chatHistory.splice(historyStart + compactionsHere++, 0, {
+                        role: 'assistant', content: [{ type: 'custom_reasoning', item: completion.item, revision: completion.revision }],
+                    });
+                }
+                continue;
+            }
             if (completion.type === 'compaction') {
                 // The model summarized the older history (ModelCore compactAt).
                 // Stored as its own entry where this request's output begins,

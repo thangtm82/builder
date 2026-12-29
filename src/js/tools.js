@@ -623,7 +623,7 @@ async function handleToolCalls(completion, isTopLevel = false, c) {
     // for every round too. Without one, the user's fast mode is read for each
     // round as it starts (js/fast-mode.js), so turning it on mid-build lets the
     // round already running finish and speeds up the next.
-    const stream = await abortableAwait(puter.ai.chat(
+    const stream = await abortableAwait((c.customAI ? (history, options) => window.CustomAI.chat(history, options, c.customAI) : puter.ai.chat.bind(puter.ai))(
         prepareHistoryForAI(c.chatHistory, c.model, { unavailableTools: c.unavailableTools }),
         window.ModelCore.buildChatOptions(c.model, { tools: c.tools || window.builtinTools(), signal: c.abortController.signal, serviceSpeed: c.serviceSpeed || window.FastMode?.requestSpeed(c.model, c.turnStats) })
     ), c.abortController.signal);
