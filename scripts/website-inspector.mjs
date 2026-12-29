@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
-import {openWebsiteExplorer} from './website-explorer.mjs';
+import {openWebsiteExplorer,explorationPolicy} from './website-explorer.mjs';
 
 export const PREFIX = '/__website-inspector/';
 const loopback = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -190,11 +190,12 @@ export function inspectorMiddleware({capture=captureWebsite,explore=(opts)=>open
             let opts;
             try{opts=captureOptions({...input,mode:'cdp'});if(input.mode!=='cdp-explore'||input.exploreConsent!==true)throw new Error('Missing exploration consent.');}
             catch{return json(res,400,{error:'Invalid URL, CDP port or exploration consent.'});}
+            try{explorationPolicy(input,new URL(opts.url).origin);}catch(e){return json(res,400,{error:e.message});}
             s.busy=true;
             try{
                 await s.explorer?.stop();
                 s.explorer=null;
-                const explorer=await explore({...opts,consent:true,schemas:input.schemas===true});
+                const explorer=await explore({...opts,consent:true,schemas:input.schemas===true,networkPolicy:input.networkPolicy??'strict',postAllowlist:input.postAllowlist??''});
                 if(res.destroyed){await explorer.stop();return;}
                 s.explorer=explorer;
                 return json(res,200,{id:explorer.id,origin:explorer.origin,initial:explorer.initial});

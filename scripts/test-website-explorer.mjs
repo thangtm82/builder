@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {controlAllowed,permittedRequest,jsonShape,safePath,networkRecord,MAX_STEPS} from './website-explorer.mjs';
+import {controlAllowed,permittedRequest,jsonShape,safePath,networkRecord,MAX_STEPS,explorationPolicy,requestDecision,parsePostBody} from './website-explorer.mjs';
 import {inspectorMiddleware} from './website-inspector.mjs';
 const origin='https://site.example';
 const button={tag:'button',label:'Filters',role:'button',disabled:false,download:false,target:'',type:'button',inForm:false,expanded:null,popup:''};
@@ -23,11 +23,36 @@ assert.deepEqual(JSON.parse(JSON.stringify(jsonShape({items:[{name:'private-valu
 assert.equal(safePath(origin+'/api/123456?token=secret#frag'),origin+'/api/[redacted]');
 assert.deepEqual(networkRecord({url:()=>origin+'/api/products?q=secret',method:()=> 'GET',resourceType:()=> 'xhr'},200),{method:'GET',url:origin+'/api/products',type:'xhr',status:200});
 assert.equal(MAX_STEPS,35);
+const strict=explorationPolicy({},origin);
+const smart=explorationPolicy({networkPolicy:'smart',postAllowlist:'/api/catalog/data\nhttps://api.example/catalog/data'},origin);
+const post={url:origin+'/api/products/pageList',method:'POST',navigation:false,type:'xhr',body:{page:1,pageSize:20,filters:{category:'books'}}};
+assert.equal(requestDecision(post,origin,strict),'policy');
+assert.equal(requestDecision(post,origin,smart),null);
+assert.equal(requestDecision({...post,url:origin+'/api/products/deleteItem'},origin,smart),'unsafe-post');
+assert.equal(requestDecision({...post,url:origin+'/api/products'},origin,smart),'unapproved-post-endpoint');
+assert.equal(requestDecision({...post,body:{page:1,action:'delete'}},origin,smart),'mutation-like-post');
+assert.equal(requestDecision({...post,body:{query:'mutation { deleteAll }'}},origin,smart),'mutation-like-post');
+assert.equal(requestDecision({...post,body:{unrecognized:'value'}},origin,smart),'unrecognized-query-body');
+assert.equal(requestDecision({...post,body:null},origin,smart),'unsupported-post-body');
+assert.equal(requestDecision({...post,navigation:true},origin,smart),'unsafe-post');
+assert.equal(requestDecision({...post,methodOverride:true},origin,smart),'unsafe-post');
+assert.equal(requestDecision({...post,method:'PUT'},origin,smart),'policy');
+assert.equal(requestDecision({...post,url:'https://api.example/search'},origin,smart),'unapproved-post-endpoint');
+assert.equal(requestDecision({...post,url:origin+'/api/catalog/data',body:{customCriteria:42}},origin,smart),null);
+assert.equal(requestDecision({...post,url:'https://api.example/catalog/data'},origin,smart),null);
+assert.throws(()=>explorationPolicy({networkPolicy:'smart',postAllowlist:'/api/*'},origin));
+assert.throws(()=>explorationPolicy({networkPolicy:'smart',postAllowlist:'/api/deleteItem'},origin));
+assert.deepEqual(parsePostBody(Buffer.from('{"page":1}'),'application/json'),{page:1});
+assert.equal(parsePostBody(Buffer.alloc(65537),'application/json'),null);
+assert.equal(parsePostBody(Buffer.from('not json'),'application/json'),null);
+assert.equal(parsePostBody(Buffer.from('page=1&category=books'),'application/x-www-form-urlencoded').page,'1');
+assert.equal(parsePostBody(Buffer.from('{"page":1}'),'text/plain'),null);
+
 
 let starts=0,stops=0,steps=0;
 const id='12345678-1234-1234-1234-123456789abc';
 const middleware=inspectorMiddleware({explore:async opts=>{
-    starts++;assert.equal(opts.port,9999);assert.equal(opts.schemas,true);assert.equal(opts.consent,true);
+    starts++;assert.equal(opts.port,9999);assert.equal(opts.schemas,true);assert.equal(opts.consent,true);assert.equal(opts.networkPolicy,'smart');assert.equal(opts.postAllowlist,'/api/catalog/data');
     let closed=false;
     return {id,origin,initial:{page:{actions:[]}},isClosed:()=>closed,stop:async()=>{closed=true;stops++;},perform:async(action,target)=>{steps++;return {action,target};}};
 }});
@@ -41,9 +66,10 @@ try{
         if(!cookie&&res.headers.get('set-cookie'))cookie=res.headers.get('set-cookie').split(';')[0];
         return {status:res.status,body:await res.json()};
     }
-    const opts={url:origin,mode:'cdp-explore',port:9999,consent:true,exploreConsent:true,schemas:true};
+    const opts={url:origin,mode:'cdp-explore',port:9999,consent:true,exploreConsent:true,schemas:true,networkPolicy:'smart',postAllowlist:'/api/catalog/data'};
     assert.equal((await post('explore-start',{...opts,exploreConsent:false})).status,400);
     assert.equal((await post('explore-start',opts,{Origin:'https://evil.example'})).status,403);
+    assert.equal((await post('explore-start',{...opts,postAllowlist:'/api/*'})).status,400);
     assert.equal(starts,0);
     assert.equal((await post('explore-start',opts)).body.id,id);
     assert.equal((await post('explore-step',{id,action:'evaluate'})).status,400);

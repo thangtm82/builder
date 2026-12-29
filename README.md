@@ -204,7 +204,7 @@ debugging profile first (see the CMD example above); use port 9999 or your actua
 local debugging port. Only explore sites and accounts you are authorized to use.
 
 1. Enter that exact URL and port. Optionally enable screenshots for a vision
-   model and **Infer small JSON response schemas** for field names/types.
+   model and **Infer request and response schemas** for field names/types. Choose **Smart Exploration (query POSTs)** to permit search/filter/list/pagination POSTs, or leave **Strict** selected to block all POSTs. Optional approved endpoints are exact URLs or /paths, one per line, without query strings or wildcards. Only approve endpoints you know are read-only.
 2. Confirm both capture and exploration consent, then **Start AI exploration**.
    A visible, dedicated tab opens in the same Chrome profile. The original tab
    stays intact; cookies/localStorage can be shared by the profile, but a site
@@ -226,18 +226,15 @@ local browser session and explicit chat authorization. Only current discovered
 controls can be acted on. There is no arbitrary selector, script execution,
 direct API replay, arbitrary URL navigation, credential access, form submission,
 or unrestricted browser control. Cross-origin navigation, risky action labels,
-non-read HTTP methods and WebSocket traffic are restricted; eligible external
-public read-only assets/API responses may be observed. A GET or browser script
+WebSocket traffic and non-read HTTP methods are restricted; Smart mode permits only browser-generated fetch/XHR POSTs with a bounded JSON object or URL-encoded form body, read-like same-origin endpoint and query-like fields, or an explicitly approved exact endpoint. Mutation-like paths/fields, method overrides, GraphQL, unsupported bodies and cross-origin POSTs without approval are blocked. External approved endpoints must pass the public-address check. A GET or browser script
 can nevertheless cause site-specific side effects, so use a test account or
 non-production environment where possible. This is a conservative exploration
-guard, not a guaranteed read-only security sandbox. Some filters use POST or
-complex custom controls and will remain unverified. The agent marks gaps rather
+guard, not a guaranteed read-only security sandbox (including browser redirect and page-script behavior). Some filters use unconventional POSTs or complex custom controls and will remain unverified. POST semantics are heuristic, not a guarantee; do not use Smart against sensitive production accounts. The agent marks gaps rather
 than inventing behavior. Do not send private data to the configured AI provider.
 
 The API inventory is based on actual fetch/XHR responses since exploration starts,
 with method, origin/path, status and resource type; query values, cookies, auth
-headers and request bodies are not exported. Optional schemas extract only field
-names and types from small, uncompressed JSON responses with a declared size;
+headers and request bodies are not exported. Optional schemas extract only field names and types from bounded JSON/form requests, URL query parameter names (as strings), and small, uncompressed JSON responses with a declared size. The network and finish actions return requestSchema, querySchema, responseSchema and blocked reason where applicable;
 no sample values or raw response bodies are returned. Observed paths/visible
 text/screenshots may still contain sensitive information. These are not a full
 OpenAPI contract, full HAR, or proof of API implementation.
