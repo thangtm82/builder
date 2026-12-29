@@ -10187,7 +10187,7 @@ html[data-theme="dark"] .vr-time { color: var(--text-muted); }
 }
 
 /* Local Custom AI provider settings. */
-.custom-ai-provider-btn { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; border: 1px solid currentColor; border-radius: 8px; padding: 5px 8px; background: transparent; color: inherit; cursor: pointer; }
+.custom-ai-provider-btn, .website-inspector-btn { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; border: 1px solid currentColor; border-radius: 8px; padding: 5px 8px; background: transparent; color: inherit; cursor: pointer; }
 .custom-ai-dialog { max-width: min(460px, 92vw); width: 100%; max-height: 90vh; overflow: auto; border: 1px solid #7778; border-radius: 16px; padding: 24px; background: Canvas; color: CanvasText; box-shadow: 0 16px 60px #0005; }
 .custom-ai-dialog::backdrop { background: #0008; }
 .custom-ai-form { display: grid; gap: 12px; }
@@ -10202,3 +10202,11 @@ html[data-theme="dark"] .vr-time { color: var(--text-muted); }
 .custom-ai-actions button { color: CanvasText; background: Canvas; border: 1px solid #7778; border-radius: 8px; padding: 8px 12px; cursor: pointer; }
 .custom-ai-actions button[data-action=save] { background: #2563eb; color: #fff; border-color: #2563eb; }
 .custom-ai-actions button:disabled { opacity: .5; cursor: wait; }
+
+/* Website reference capture and review */
+.website-inspector-dialog { max-width: min(650px, 92vw); }
+.website-inspector-preview { max-height: 45vh; overflow: auto; }
+.website-inspector-preview img { width: 100%; border-radius: 6px; margin: 6px 0; }
+.website-inspector-preview pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; max-height: 250px; overflow: auto; }
+.website-inspector-preview summary { cursor: pointer; }
+.website-inspector-dialog [hidden] { display: none !important; }

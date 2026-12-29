@@ -126,6 +126,77 @@ for the full regression suite.
 
 <br>
 
+### Website Inspector (local reference workflow)
+
+For a reference-based build, pasting a URL into the conversation alone only
+allows the existing text-fetch tool to read public HTML; it does not render a
+JavaScript app. Website Inspector adds an explicit, user-approved **rendered
+reference** to the conversation. It is available in local Vite dev/preview, with
+either Puter AI or Custom API. It does not change the provider routing.
+
+**Windows PowerShell / CMD:**
+
+```powershell
+git fetch origin
+git switch feature/website-inspector
+npm ci
+npx playwright install chromium
+npm run dev
+```
+
+Open http://localhost:8080. In the chat composer, click **Website Inspector**,
+paste the reference URL (a URL already in the composer is prefilled), and choose:
+
+- **Isolated Chromium**: starts a clean headless browser; captures desktop and
+  optional mobile viewports of one public URL. No authenticated sessions are
+  imported. Public subresources can load, but private addresses, non-read HTTP
+  methods, cross-origin top-level navigation and WebSockets are blocked. This
+  can prevent some applications from rendering completely.
+- **Existing Chrome tab (read-only CDP)**: for an authorized website, start a
+  separate Chrome profile with a local debugging port, navigate manually to the
+  exact URL, and select the matching port in Inspector. Do not expose the
+  debugging port on the network. Example for CMD (adjust Chrome's path):
+
+  ```cmd
+  "%ProgramFiles%\Google\Chrome\Application\chrome.exe" --remote-debugging-port=9999 --remote-debugging-address=127.0.0.1 --user-data-dir="%LOCALAPPDATA%\BuilderInspectorChrome"
+  ```
+
+  Inspector connects to the existing tab without navigating, reloading, clicking,
+  filling forms, or importing credentials. Inspect each relevant page or UI
+  state manually and capture again. It observes only new network responses
+  during the brief capture; it cannot recover previous network traffic.
+  Existing Chrome is not needed for isolated mode.
+
+Select **Include screenshots** only if the AI model accepts images and you
+want to send them. Confirm consent, click **Analyze website**, review the
+rendered report and screenshots, then click **Use reference in chat**. The
+reference ID and analysis instructions are appended to your draft; add or keep
+your own build request and send. The agent's read-only `GetWebsiteReference`
+tool retrieves report and optional screenshots, then analyzes the observed UI
+before building and verifying the app. A reference can also be used with a
+text-only model (leave screenshots unchecked).
+
+The report is a bounded sample of visible text, DOM element types, computed
+styles, geometry, links, viewport sizes and observed request methods, URL paths,
+resource types and response status. It is **not** full DevTools, full DOM source,
+HAR export, a crawler, or an API contract extractor; no request/response bodies,
+cookies, headers, storage or input values are collected. Query strings and
+fragments are excluded from metadata. Visible text, paths and screenshots can
+still contain sensitive information: review before sharing. The AI receives
+only approved reference IDs in the conversation; screenshots and reports
+retrieved by a tool are saved in the existing chat history and sent to the
+selected provider. References are held in local server memory for 30 minutes
+(maximum three per browser session). No global browser-control tool is exposed
+to the model; scope remains one user-approved URL or existing tab per capture.
+The local server is not a hardened multi-user URL fetch gateway.
+
+Run `npm run test:website-inspector` for the mocked protocol and permission
+tests; after installing Chromium, run `npm run test:website-inspector-browser`
+for a real-browser smoke test with a synthetic fixture. Run `npm run test:custom-ai`
+to verify the earlier provider integration.
+
+<br>
+
 ### 🌐 Live Demo
 
 Check out the live demo of AI Builder at [https://builder.puter.com/](https://builder.puter.com/).
