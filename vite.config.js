@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import { customAIProxyPlugin } from './scripts/custom-ai-proxy.mjs';
+import { websiteInspectorPlugin } from './scripts/website-inspector.mjs';
 import { transform } from 'esbuild';
 import sharp from 'sharp';
 import crypto from 'node:crypto';
@@ -73,6 +74,7 @@ const SCRIPTS = [
   'js/model-core.js',
   'js/custom-ai-core.js',
   'js/custom-ai.js',
+  'js/website-inspector.js',
   // Pure half of GitHub sync (what stays out, page normalization, git hashes,
   // the file-by-file plan, commit text, the key scanner).
   'js/github-core.js',
@@ -134,6 +136,8 @@ const SCRIPTS = [
   'tools/workers/set_secret.js',
   'tools/workers/set_email_sender_name.js',
   'tools/external_info/external_fetch.js',
+  'tools/external_info/website_reference.js',
+  'tools/external_info/website_explorer.js',
   'js/prompt.js',
   'js/dragdrop.js',
   'js/handleMessageStream.js',
@@ -1000,7 +1004,7 @@ ${lines.map((line, i) =>
 export default defineConfig({
   root: 'src',
   publicDir: false,
-  plugins: [customAIProxyPlugin(), classicBundle(), featuredFeedPlugin(), templatesPlugin(), pwaPlugin(), seoPagesPlugin()],
+  plugins: [customAIProxyPlugin(), websiteInspectorPlugin(), classicBundle(), featuredFeedPlugin(), templatesPlugin(), pwaPlugin(), seoPagesPlugin()],
   server: {
     port: 8080,
     open: true,

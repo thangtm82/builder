@@ -176,6 +176,7 @@ function renderSkeleton() {
                     h += `<button type="button" class="model-picker-btn" aria-haspopup="dialog" aria-expanded="false" hidden><span class="model-picker-label">Opus 5.5</span><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>`;
                 }
                 h += window.CustomAI?.buttonMarkup() || '';
+                h += window.WebsiteInspector?.buttonMarkup() || '';
                 // Fast mode (js/fast-mode.js), shown once the account is
                 // known, and lit while it's on.
                 if (window.FEATURE_FLAGS?.fastMode) {
