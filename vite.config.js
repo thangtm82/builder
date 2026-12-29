@@ -137,6 +137,7 @@ const SCRIPTS = [
   'tools/workers/set_email_sender_name.js',
   'tools/external_info/external_fetch.js',
   'tools/external_info/website_reference.js',
+  'tools/external_info/website_explorer.js',
   'js/prompt.js',
   'js/dragdrop.js',
   'js/handleMessageStream.js',

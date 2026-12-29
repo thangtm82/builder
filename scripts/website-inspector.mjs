@@ -1,8 +1,9 @@
 // Local, explicitly user-authorized reference capture. Models can only read
-// completed snapshots, never navigate or attach to browsers via this backend.
+// completed snapshots or use an explicitly authorized scoped CDP exploration lease.
 import { randomUUID } from 'node:crypto';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
+import {openWebsiteExplorer} from './website-explorer.mjs';
 
 export const PREFIX = '/__website-inspector/';
 const loopback = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -166,7 +167,7 @@ async function read(req) {
     let raw='';for await(const c of req){raw+=c;if(raw.length>16000)throw new Error('Request too large.');}
     return JSON.parse(raw);
 }
-export function inspectorMiddleware({capture=captureWebsite}={}) {
+export function inspectorMiddleware({capture=captureWebsite,explore=(opts)=>openWebsiteExplorer(opts,{inspectDOM,publicURL})}={}) {
     const sessions=new Map();
     return async (req,res,next)=>{
         const path=(req.url||'').split('?')[0];
@@ -174,7 +175,7 @@ export function inspectorMiddleware({capture=captureWebsite}={}) {
         if(req.method!=='POST'||!allowed(req))return json(res,403,{error:'Website Inspector is available only from the local Builder origin.'});
         let sid=/(?:^|;\s*)builder_inspector=([\w-]+)/.exec(req.headers.cookie||'')?.[1];
         const now=Date.now();
-        for(const [key,s] of sessions)if(!s.busy&&now-s.time>TTL)sessions.delete(key);
+        for(const [key,s] of sessions)if(!s.busy&&now-s.time>TTL){void s.explorer?.stop();sessions.delete(key);}
         if(!sessions.has(sid)){
             if(sessions.size>=20)return json(res,503,{error:'Too many inspector sessions. Try again later.'});
             sid=randomUUID();sessions.set(sid,{time:now,refs:new Map(),busy:false});
@@ -184,6 +185,35 @@ export function inspectorMiddleware({capture=captureWebsite}={}) {
         let input;
         try {input=await read(req);}catch{return json(res,400,{error:'Invalid inspector request.'});}
         const route=path.slice(PREFIX.length);
+        if(route==='explore-start'){
+            if(s.busy)return json(res,409,{error:'A capture or exploration is already starting.'});
+            let opts;
+            try{opts=captureOptions({...input,mode:'cdp'});if(input.mode!=='cdp-explore'||input.exploreConsent!==true)throw new Error('Missing exploration consent.');}
+            catch{return json(res,400,{error:'Invalid URL, CDP port or exploration consent.'});}
+            s.busy=true;
+            try{
+                await s.explorer?.stop();
+                s.explorer=null;
+                const explorer=await explore({...opts,consent:true,schemas:input.schemas===true});
+                if(res.destroyed){await explorer.stop();return;}
+                s.explorer=explorer;
+                return json(res,200,{id:explorer.id,origin:explorer.origin,initial:explorer.initial});
+            }catch{return json(res,502,{error:'Could not start scoped exploration. Check the exact open Chrome URL, the local CDP port and page availability.'});}
+            finally{s.busy=false;s.time=Date.now();}
+        }
+        if(route==='explore-step'||route==='explore-stop'){
+            const explorer=s.explorer;
+            if(!explorer||explorer.id!==input?.id||explorer.isClosed())return json(res,404,{error:'Explorer session expired or unavailable.'});
+            if(route==='explore-stop'){await explorer.stop();s.explorer=null;return json(res,200,{finished:true});}
+            if(!['inspect','click','select','scroll','back','network','screenshot','finish'].includes(input.action))return json(res,400,{error:'Unsupported exploration action.'});
+            // Abort a tool-driven exploration when the browser client cancels
+            // the HTTP request (including Builder's Stop button).
+            const cancel=()=>{if(!res.writableEnded)void explorer.stop();};
+            res.on('close',cancel);
+            try{return json(res,200,await explorer.perform(input.action,input.target,input.option));}
+            catch{if(!res.destroyed)return json(res,409,{error:'Exploration action failed or was blocked. Inspect again for current safe controls, or start a new exploration if the tab closed.'});}
+            finally{res.off('close',cancel);}
+        }
         if(route==='capture'){
             if(s.busy)return json(res,409,{error:'A capture is already running.'});
             let opts;

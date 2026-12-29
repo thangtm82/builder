@@ -3874,6 +3874,7 @@ window.addEventListener('pagehide', () => trackBuildAbandoned('left'));
 // network stream and sets shouldStop; the stale-turn guard above is the
 // belt-and-suspenders for the window before abortController is assigned.
 function terminateActiveTurn(how = 'switched') {
+    void window.WebsiteInspector?.stopExplorer?.();
     if (!isProcessing) return;
     trackBuildAbandoned(how);
     shouldStop = true;
@@ -3887,6 +3888,7 @@ function terminateActiveTurn(how = 'switched') {
 // and a queued message sent now (js/message-queue.js). The turn itself may
 // take a while to unwind (a tool call already running finishes first).
 function stopActiveTurn() {
+    void window.WebsiteInspector?.stopExplorer?.();
     if (!isProcessing) return;
     // Its build is over now, not once it has unwound. Otherwise a Stop or a
     // closed tab while Send now's message is still being set up would report
@@ -5719,6 +5721,7 @@ async function sendChatMessage(userInput = null, skipAddToHistory = false, opts 
         ? window.ModelPicker.claimForTurn(turnSaveContext.chatHistory)
         : window.ModelCore.DEFAULT_MODEL;
     const turnAI = window.CustomAI?.capture() || null;
+    const turnExplorerId = window.WebsiteInspector?.activeExplorer?.();
     turnSaveContext.customAI = turnAI;
     let turnModel = window.ModelCore.resolveTurnModel({ fallback: MODEL });
     // True once this turn has been abandoned while still setting up: the user
@@ -6397,6 +6400,9 @@ async function sendChatMessage(userInput = null, skipAddToHistory = false, opts 
             }
         }
     } finally {
+        // Close only this turn's exploration lease if the model did not finish
+        // it itself (error, normal reply, or abort). Never close a newer lease.
+        if (turnExplorerId && window.WebsiteInspector?.activeExplorer?.() === turnExplorerId) void window.WebsiteInspector.stopExplorer();
         // Decide whether this turn left the build incomplete. Only a clean
         // completion (turnSucceeded) or a surfaced error card (turnErrored) clears
         // the flag; a Stop, a chat switch, or a thrown abort leaves it true so the

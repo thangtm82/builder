@@ -182,18 +182,68 @@ resource types and response status. It is **not** full DevTools, full DOM source
 HAR export, a crawler, or an API contract extractor; no request/response bodies,
 cookies, headers, storage or input values are collected. Query strings and
 fragments are excluded from metadata. Visible text, paths and screenshots can
-still contain sensitive information: review before sharing. The AI receives
+still contain sensitive information: review before sharing. The snapshot tool receives
 only approved reference IDs in the conversation; screenshots and reports
 retrieved by a tool are saved in the existing chat history and sent to the
 selected provider. References are held in local server memory for 30 minutes
-(maximum three per browser session). No global browser-control tool is exposed
-to the model; scope remains one user-approved URL or existing tab per capture.
+(maximum three per browser session). Snapshot mode remains read-only; the optional scoped AI-guided mode below is separate.
 The local server is not a hardened multi-user URL fetch gateway.
 
 Run `npm run test:website-inspector` for the mocked protocol and permission
 tests; after installing Chromium, run `npm run test:website-inspector-browser`
 for a real-browser smoke test with a synthetic fixture. Run `npm run test:custom-ai`
 to verify the earlier provider integration.
+
+<br>
+
+### AI-guided website exploration (Chrome CDP)
+
+In Website Inspector, choose **AI-guided browser exploration (CDP)** rather than
+the read-only snapshot mode. Open the exact reference URL in a dedicated Chrome
+debugging profile first (see the CMD example above); use port 9999 or your actual
+local debugging port. Only explore sites and accounts you are authorized to use.
+
+1. Enter that exact URL and port. Optionally enable screenshots for a vision
+   model and **Infer small JSON response schemas** for field names/types.
+2. Confirm both capture and exploration consent, then **Start AI exploration**.
+   A visible, dedicated tab opens in the same Chrome profile. The original tab
+   stays intact; cookies/localStorage can be shared by the profile, but a site
+   relying on sessionStorage may require a fresh login or manual snapshot.
+3. Review the initial report, then **Use explorer in chat**. Keep the inserted
+   Explorer ID and add your own goal, e.g. "Explore navigation, product filters
+   and observed list/detail APIs. Summarize the verified functionality before
+   building an original application."
+4. Send. With tool calling enabled, the agent uses `ExploreWebsite` to inspect
+   rendered states, discover current control handles, click conservative links,
+   menus and tabs, select safe dropdown options, scroll, go back, collect
+   network metadata, optionally inspect screenshots, and finish. Each action
+   returns new evidence and control handles. No manual capture per page needed.
+5. Use **Stop Explorer** (or stop the Builder turn) at any time. The dedicated
+   tab closes on finish/stop/expiry; the original browser tab remains open.
+
+Each lease allows up to 35 tool actions / 15 minutes and is tied to the current
+local browser session and explicit chat authorization. Only current discovered
+controls can be acted on. There is no arbitrary selector, script execution,
+direct API replay, arbitrary URL navigation, credential access, form submission,
+or unrestricted browser control. Cross-origin navigation, risky action labels,
+non-read HTTP methods and WebSocket traffic are restricted; eligible external
+public read-only assets/API responses may be observed. A GET or browser script
+can nevertheless cause site-specific side effects, so use a test account or
+non-production environment where possible. This is a conservative exploration
+guard, not a guaranteed read-only security sandbox. Some filters use POST or
+complex custom controls and will remain unverified. The agent marks gaps rather
+than inventing behavior. Do not send private data to the configured AI provider.
+
+The API inventory is based on actual fetch/XHR responses since exploration starts,
+with method, origin/path, status and resource type; query values, cookies, auth
+headers and request bodies are not exported. Optional schemas extract only field
+names and types from small, uncompressed JSON responses with a declared size;
+no sample values or raw response bodies are returned. Observed paths/visible
+text/screenshots may still contain sensitive information. These are not a full
+OpenAPI contract, full HAR, or proof of API implementation.
+
+Tests: `npm run test:website-explorer` and, with Playwright Chromium installed,
+`npm run test:website-explorer-browser`.
 
 <br>
 

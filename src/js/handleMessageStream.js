@@ -314,6 +314,7 @@ const TOOL_PROGRESS = {
     set_email_sender_name: 'Setting the email sender name',
     FetchExternalResource: 'Reading a web page',
     GetWebsiteReference: 'Inspecting the website reference',
+    ExploreWebsite: 'Exploring the reference website',
 };
 // The tools whose status names the part of the app, and whether they create
 // it (write) or change it.

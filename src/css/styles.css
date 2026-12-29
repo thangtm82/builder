@@ -10210,3 +10210,5 @@ html[data-theme="dark"] .vr-time { color: var(--text-muted); }
 .website-inspector-preview pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; max-height: 250px; overflow: auto; }
 .website-inspector-preview summary { cursor: pointer; }
 .website-inspector-dialog [hidden] { display: none !important; }
+
+.website-explorer-stop[hidden] { display: none !important; }
